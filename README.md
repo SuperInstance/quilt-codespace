@@ -2,6 +2,8 @@
 
 > A GitHub Codespace that runs Quilt as a live, token-authenticated, federated runtime. TUI in the browser. HTTP API for IoT. Subscribes to siblings.
 
+> **Status:** that is the aim. What runs today is the HTTP API over an in-memory key-value store: get, set and follow cells. It does not evaluate formulas, load `examples/fed-autopilot/cell.yaml` or subscribe to other instances, and the TUI needs a `quilt` CLI that is not published yet. The token guards only port 4096, so keep the forwarded ports private unless you mean to publish them.
+
 [![tier](https://img.shields.io/badge/tier-codespace-blueviolet)](.)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](.)
 [![patterns](https://img.shields.io/badge/pattern-agent--workspace--template-green)](.)
@@ -34,30 +36,30 @@
 
 1. **Use this template** on GitHub → **"Open in Codespace"**
 2. Wait 2-3 minutes for the post-create script to finish
-3. The terminal shows three URLs and a runtime token. Save the token.
+3. The terminal shows three URLs and a runtime token. Save the token. (Forwarded ports are private by default; calling from outside needs the port made public.)
 4. Hit the HTTP API from anywhere:
 
 ```bash
 curl -H "Authorization: Bearer $QUILT_TOKEN" \
-     https://YOUR-CODESPACE-4096.githubpreview.dev/cells/local/fed-autopilot/demo.greeting
+     https://YOUR-CODESPACE-4096.app.github.dev/cells/local/fed-autopilot/demo.greeting
 ```
 
 5. Subscribe to a cell via SSE:
 
 ```bash
 curl -N -H "Authorization: Bearer $QUILT_TOKEN" \
-     https://YOUR-CODESPACE-4096.githubpreview.dev/cells/local/fed-autopilot/remote.rudder_angle/events
+     https://YOUR-CODESPACE-4096.app.github.dev/cells/local/fed-autopilot/demo.visitor_count/events
 ```
 
 ## What ships
 
 | Service | Port | What it does |
 |---|---|---|
-| **TUI** (ttyd) | 7681 | Browser-based terminal running `quilt serve` |
+| **TUI** (ttyd) | 7681 | Browser-based terminal running `quilt serve` (starts only if `quilt` is installed) |
 | **HTTP API** | 4096 | REST + SSE for cell get/set/subscribe |
 | **Dashboard** | 8080 | Static landing page with the federation view |
 
-The HTTP API is a self-contained Node script (`scripts/quilt-http-server.js`) that exposes a Quilt engine over HTTP. It's the bridge between the in-process engine and the outside world.
+The HTTP API is a self-contained Node script (`scripts/quilt-http-server.js`) that exposes an in-memory cell store over HTTP. The bridge to a real Quilt engine is still to be written.
 
 ## Federation
 
@@ -65,7 +67,7 @@ This repo is a **Quilt tier**. The Quilt ecosystem is federated — multiple Qui
 
 - [The federation landing page](https://superinstance.github.io/quilt/landing/federation.html) — full architecture
 - [The agent-substrate page](https://superinstance.github.io/quilt/landing/agent-substrate.html) — 5 primitives
-- [`@quilt/sdk` `resolveCell` and `subscribeCell`](https://github.com/SuperInstance/quilt/tree/main/packages/sdk) — the federation API
+- [`@superinstance/quilt-sdk` `resolveCell` and `subscribeCell`](https://github.com/SuperInstance/quilt/tree/main/packages/sdk) — the federation API
 
 ## The fed-autopilot example
 
@@ -77,7 +79,7 @@ This repo is a **Quilt tier**. The Quilt ecosystem is federated — multiple Qui
 | **Jetson** (mid-tier) | `quilt-jetson` (next) | Vision (obstacles, wind), local LLM |
 | **Codespace** (brain) | this repo | Higher reasoning (anomaly score), tuning, audit |
 
-The codespace subscribes to:
+In the design, the codespace subscribes to:
 - `quilt://esp32-fleet/boat#sensor.rudder` and `#sensor.compass`
 - `quilt://jetson-lab/perception#vision.wind` and `#vision.obstacles`
 
@@ -85,7 +87,7 @@ And pushes back:
 - `quilt://esp32-fleet/boat#algo.pid_kp` and friends (PID tunables)
 - `quilt://cloud-fleet/audit#autopilot.last_decision` (audit trail)
 
-Same reactive engine, same cell semantics, three different hardware tiers. **Federation is just a subscription.**
+The goal: same reactive engine, same cell semantics, three different hardware tiers. **Federation is just a subscription.**
 
 ## Persistent state
 
@@ -96,7 +98,7 @@ The Codespace stores its state in `~/.quilt/state/`. When the Codespace shuts do
 
 ## Tier auto-detection
 
-`@quilt/sdk`'s `detectTier()` returns:
+`@superinstance/quilt-sdk`'s `detectTier()` is meant to report:
 
 ```js
 {
@@ -130,13 +132,13 @@ For Quilt, the tiers map to:
 
 ## Scripts
 
-- `scripts/quilt-http-server.js` — the HTTP API (in-process engine, file-backed state)
-- `.devcontainer/post-create.sh` — auto-installs deps, starts services, prints URLs
+- `scripts/quilt-http-server.js` — the HTTP API (in-memory store, seeded from a file; writes are not saved)
+- `.devcontainer/post-create.sh` — starts services, prints URLs
 
 ## Cross-references
 
 - [`quilt` core](https://github.com/SuperInstance/quilt) — the engine + SDK + CLI
-- [`@quilt/sdk`](https://github.com/SuperInstance/quilt/tree/main/packages/sdk) — 5 primitives + federation
+- [`@superinstance/quilt-sdk`](https://github.com/SuperInstance/quilt/tree/main/packages/sdk) — 5 primitives + federation
 - [`quilt-esp32`](https://github.com/SuperInstance/quilt-esp32) — the edge tier
 - [`quilt-cloudflare`](https://github.com/SuperInstance/quilt-cloudflare) — the edge cloud tier
 - [Federation landing page](https://superinstance.github.io/quilt/landing/federation.html)
