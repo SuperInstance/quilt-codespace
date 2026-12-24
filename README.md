@@ -98,7 +98,7 @@ The Codespace stores its state in `~/.quilt/state/`. When the Codespace shuts do
 
 ## Tier auto-detection
 
-`@superinstance/quilt-sdk`'s `detectTier()` is meant to report:
+`@superinstance/quilt-sdk`'s `detectTier()` returns:
 
 ```js
 {
