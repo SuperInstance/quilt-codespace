@@ -2,7 +2,7 @@
 /**
  * quilt-http-server — HTTP API for a Quilt Codespace
  *
- * Exposes a Quilt engine as a JSON + SSE (Server-Sent Events) HTTP API
+ * Exposes an in-memory cell store (no formulas are evaluated) as a JSON + SSE HTTP API
  * so external clients (IoT devices, agents, sibling Codespaces) can:
  *   GET    /cells/:instance/:sheet/:cellPath        → get cell value
  *   PUT    /cells/:instance/:sheet/:cellPath        → set cell value
@@ -24,14 +24,6 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-
-// Try to load @quilt/core; fall back to a minimal in-memory implementation
-let QuiltEngine, parseSheet;
-try {
-  ({ QuiltEngine, parseSheet } = await import('@quilt/core'));
-} catch {
-  console.error('[@quilt/http] WARN: @quilt/core not found, using in-memory fallback');
-}
 
 // ── Args ────────────────────────────────────────────────────────
 const args = process.argv.slice(2);

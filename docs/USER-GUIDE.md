@@ -41,8 +41,8 @@ cd quilt-codespace
 node scripts/quilt-http-server.js --port 4096 --token my-local-token
 ```
 
-Path 2 uses the in-memory fallback engine unless `@quilt/core` is installed globally
-(`npm i -g @quilt/core @quilt/sdk @quilt/cli`). The oracle tools are dependency-free
+The server keeps cells in memory and evaluates nothing. Do not install `@quilt/*`
+from npm: that scope does not belong to this project. The oracle tools are dependency-free
 (python3 for `oracle/oracle.py`, Node for `tools/repo-oracle.mjs`).
 
 ## First success in 5 minutes
@@ -132,7 +132,7 @@ bash driver/oracle-worker.sh delete
 |---|---|---|
 | `401 unauthorized` on `/cells/...` | Missing/wrong bearer token | Send `-H "Authorization: Bearer $QUILT_TOKEN"`; get the boot token from `cat ~/.quilt-env` in the Codespace |
 | `400 bad json` on PUT | Body is not `{"value": ...}` | Wrap it: `-d '{"value": 42}'` |
-| Server starts but formulas/AI cells do nothing | `@quilt/core` not installed; fallback engine stores values only | `npm i -g @quilt/core @quilt/sdk @quilt/cli` inside the Codespace, restart the server |
+| Server starts but formulas/AI cells do nothing | The server is a key-value store; it evaluates nothing | Run the sheet with Quilt from a source checkout of `SuperInstance/quilt` |
 | `oracle.py where` says nothing / `NO_MATCH` | Repo-map not built | `python3 oracle/oracle.py build` first (P0 of the self-test exists to prove this refusal) |
 | `self-test.sh` prints `skip - P0` / `skip - P9` | Map already built (P0's fail-first condition gone) / `--quick` mode (P9) | Skips are honest; for the full run use `bash oracle/self-test.sh` on a fresh clone |
 | `E_NOT_A_REPO`, exit 2 from repo-oracle.mjs | Target path is not a git repo | Pass a path with a `.git` directory |

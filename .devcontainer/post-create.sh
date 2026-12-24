@@ -30,9 +30,9 @@ echo "  Quilt Codespace — post-create setup"
 echo "═══════════════════════════════════════════════════════════════"
 echo ""
 
-# ── 1. Install Quilt from npm ────────────────────────────────────
-log "Installing Quilt packages..."
-npm install -g @quilt/core @quilt/sdk @quilt/cli 2>&1 | tail -3 || warn "Global install skipped (may need sudo)"
+# ── 1. Quilt packages ────────────────────────────────────────────
+# Nothing to install: the HTTP API is self-contained. The `quilt` CLI is not
+# on npm, and the @quilt scope there does not belong to this project.
 
 # ── 2. Generate runtime token (if not provided) ──────────────────
 if [ -z "${QUILT_TOKEN:-}" ]; then
@@ -74,16 +74,16 @@ fi
 log "Starting Quilt runtime services..."
 
 # 5a. Browser TUI on port 7681
-if command -v ttyd &>/dev/null; then
+if command -v ttyd &>/dev/null && command -v quilt &>/dev/null; then
   nohup ttyd -p 7681 -W -t 'theme=quilt-dark' bash -c "export QUILT_TOKEN='$QUILT_TOKEN' && quilt serve ~/.quilt-state/default.yaml" \
     > ~/.quilt/logs/ttyd.log 2>&1 &
   echo $! > ~/.quilt/pids/ttyd.pid
   ok "TUI on port 7681 (PID $(cat ~/.quilt/pids/ttyd.pid))"
 else
-  warn "TUI not started (ttyd missing)"
+  warn "TUI not started (needs ttyd and the quilt CLI)"
 fi
 
-# 5b. HTTP API on port 4096 (uses the Quilt HTTP server from @quilt/sdk)
+# 5b. HTTP API on port 4096
 if [ -f scripts/quilt-http-server.js ]; then
   nohup node scripts/quilt-http-server.js --port 4096 --token "$QUILT_TOKEN" \
     > ~/.quilt/logs/http.log 2>&1 &
@@ -106,7 +106,7 @@ sleep 2
 
 # ── 7. Print connection info ─────────────────────────────────────
 CODESPACE_NAME="${CODESPACE_NAME:-this-codespace}"
-DOMAIN="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-githubpreview.dev}"
+DOMAIN="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 
 echo ""
 echo "═══════════════════════════════════════════════════════════════"
